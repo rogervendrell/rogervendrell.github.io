@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+        content="A webcam head tracker and Minecraft mod that render the game through an off-axis projection, so the screen behaves like a window into the world.">
+  <meta name="keywords" content="Head-Coupled Perspective, Fish Tank VR, Off-Axis Projection, Motion Parallax, Head Tracking, MediaPipe, Computer Vision, Minecraft">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minecraft Parallax</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+        rel="stylesheet">
+
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/index.js"></script>
+  <script defer src="./static/js/parallax-demo.js"></script>
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="main navigation">
+  <div class="navbar-brand">
+    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </a>
+  </div>
+  <div class="navbar-menu">
+    <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
+      <a class="navbar-item" href="../">
+      <span class="icon">
+          <i class="fas fa-home"></i>
+      </span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">Minecraft Parallax: Turning a Laptop Screen into a Window</h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="https://www.linkedin.com/in/roger-vendrell-colet/" target="_blank" rel="noopener noreferrer">Roger Vendrell Colet</a>
+            </span>
+          </div>
+
+          <div class="is-size-6 kth-note">
+            A personal project [2026], and my first experiment with agentic coding.
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- Code Link. -->
+              <span class="link-block">
+                <a href="https://github.com/rogervendrell/minecraft-parallax" target="_blank" rel="noopener noreferrer"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fab fa-github"></i>
+                  </span>
+                  <span>Code</span>
+                  </a>
+              </span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <img class="teaser-image"
+           src="./static/images/project/results/demo.gif"
+           alt="A phone camera moves around a laptop running Minecraft with the mod. As the viewpoint shifts, the flower pot near the screen stays put while the hills and sea behind it slide past, as if the screen were a window into the world.">
+      <h2 class="subtitle has-text-centered">
+        <span class="project-name">Minecraft Parallax</span> tracks the viewer's head with an ordinary laptop
+        webcam and renders the game from wherever their eyes actually are, so the screen behaves like a window:
+        the flower pot right behind the glass stays put, while the hills further away slide past. Filmed with a
+        phone moving around the laptop, which the tracker follows just like a head.
+      </h2>
+    </div>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            A game camera assumes the player sits perfectly still, centred in front of the screen. Move your head
+            and the picture stays exactly the same, which is precisely what a real window would not do: through
+            a window, nearby things stay where they are while distant ones shift with you, and that motion
+            parallax is one of the strongest depth cues we have. Head-coupled perspective, also known as
+            "fish tank VR", restores it by tracking the viewer's eyes and rendering the scene from their real
+            position. In this project I build that pipeline for Minecraft using nothing but a laptop webcam. A
+            Python tracker finds the viewer's face with MediaPipe, estimates the 3D position of the point between
+            their eyes in centimetres from the apparent eye separation, and streams it to the game. A mod then
+            moves the camera to match and replaces the usual symmetric perspective projection with an
+            asymmetric, off-axis frustum whose edges always pass through the edges of a fixed virtual window. A
+            careful choice of scale factors keeps the neutral view identical to vanilla Minecraft while
+            pinning the window exactly onto the monitor, so the result reads as depth rather than as a camera
+            that sways around.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="section alt-bg">
+  <div class="container is-max-desktop content">
+    <h2 class="title is-3">The Problem: A Screen Is Not a Window</h2>
+    <p>
+      A 3D game draws its world as seen from a single, fixed viewpoint, centred in front of the screen at some
+      assumed distance. As long as the player sits there, the image is geometrically right. But nobody sits
+      perfectly still, and when the head moves, the picture should change and does not. Our visual system
+      notices: the image looks like what it is, a flat picture glued to the glass.
+    </p>
+    <p>
+      A window behaves differently. Step to the right and you see more of what is to the left behind it; lean
+      in and the view widens. Objects right behind the glass barely move relative to the frame, while distant
+      ones shift along with you. That difference in apparent motion between near and far things is motion
+      parallax, and it is enough on its own to make a scene look deep, even with one eye closed. Ware et al.
+      called the idea of exploiting it on a desktop monitor "fish tank virtual reality"<sup class="citation"><a href="#ref-1">[1]</a></sup>,
+      and Johnny Lee's 2007 demo, which tracked the viewer's head with a Wii Remote, made it famous<sup class="citation"><a href="#ref-2">[2]</a></sup>.
+    </p>
+    <div class="figure-single">
+      <img src="./static/images/project/method/how-it-works.svg" alt="Top-down diagram: the monitor acts as a window into the Minecraft world. With your head centred you see a pillar and a house; move your head right and the view through the window swings to show a tree and the pillar instead. Below, two real in-game screenshots of the same scene from both head positions.">
+      <figcaption>The idea in one picture: the game always draws the view through the monitor's edges, from wherever the eye is.</figcaption>
+    </div>
+    <p>
+      Making a screen behave like a window needs two things: knowing where the viewer's eyes are relative to the
+      screen, and rendering the image that a window would show from that point. I wanted to do both without any
+      special hardware, using only the webcam built into the laptop's bezel, and inside a game I actually play,
+      without making the normal view look any different when the viewer sits where they usually sit.
+    </p>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container is-max-desktop content steps">
+    <h2 class="title is-3">Method</h2>
+    <p>
+      The project is split into two programs that talk over UDP: a head tracker in Python, and a client-side
+      Minecraft mod that does the rendering.
+    </p>
+    <ol>
+      <li>Grab webcam frames and locate the face's landmarks with MediaPipe Face Landmarker.</li>
+      <li>Estimate how far away the eyes are from their apparent separation in the image, using a pinhole
+        camera model and a one-off calibration.</li>
+      <li>Back-project the point between the eyes into a 3D position in centimetres, relative to the centre of
+        the screen.</li>
+      <li>Smooth that position with a One-Euro filter and stream it to the game, one packet per camera
+        frame.</li>
+      <li>In the game, move the camera by the matching amount, converting centimetres into blocks.</li>
+      <li>Replace the usual symmetric perspective projection with an off-axis frustum whose edges pass through
+        a fixed virtual window, so the window always lines up with the monitor.</li>
+      <li>Patch the side effects: culling, cameras inside walls, and smooth transitions in and out of the
+        effect.</li>
+    </ol>
+  </div>
+</section>
+
+
+<section class="section alt-bg">
+  <div class="container is-max-desktop content">
+    <h2 class="title is-3">Part 1: Where Are the Viewer's Eyes?</h2>
+
+    <div class="subsection">
+      <h3 class="title is-4">Face landmarks</h3>
+      <p>
+        The tracker runs MediaPipe's Face Landmarker<sup class="citation"><a href="#ref-5">[5]</a></sup> on every
+        webcam frame, which returns a dense mesh of 478 facial landmarks<sup class="citation"><a href="#ref-6">[6]</a></sup>.
+        Out of all of them I only need four: the inner and outer corners of each eye. The midpoint of each pair
+        approximates the centre of that eyeball, and unlike the iris, it does not move when the viewer glances
+        around the screen. The midpoint between the two eye centres, a single "cyclopean" eye, is the point the
+        game will render from.
+      </p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">Depth from the distance between the eyes</h3>
+      <p>
+        A single webcam image has no depth, but it does have a ruler: the viewer's eyes. The distance between the
+        centres of the pupils, the interpupillary distance (IPD), is about 6.3 cm for an average adult, and the
+        further away the face is, the smaller that gap looks in the image. Treating the webcam as a pinhole
+        camera, similar triangles give the distance directly:
+      </p>
+      <div class="figure-single">
+        <img src="./static/images/project/method/pinhole-depth.svg" alt="Top-down diagram of a pinhole camera: rays from the two eyes, a distance IPD apart and z away, pass through the pinhole and land a distance delta apart on the image plane, a focal length f behind it.">
+        <figcaption>The eyes' separation in the image, $\delta$, shrinks in proportion to their distance $z$.</figcaption>
+      </div>
+      $$
+      z = c \cdot \frac{f \cdot \mathrm{IPD}}{\delta}, \qquad f = \frac{N_x / 2}{\tan(\varphi / 2)}
+      $$
+      <p>
+        where $\delta$ is the eye separation in pixels, $N_x$ the image width in pixels, and $\varphi$ the
+        webcam's horizontal field of view. For a 1280-pixel-wide image and the roughly $80°$ of a typical laptop
+        webcam, $f \approx 763$ pixels, so eyes 50 cm away appear about 96 pixels apart, and each pixel of error
+        in $\delta$ is about half a centimetre of error in $z$.
+      </p>
+      <p>
+        Two details make this estimate usable. First, $\delta$ is measured in 3D, using the relative depth
+        MediaPipe provides for each landmark, rather than as a flat distance in the image. A flat distance
+        shrinks whenever the viewer turns their head, which would make them seem to jump further away; the 3D
+        separation stays stable. Second, neither the viewer's IPD nor the webcam's field of view is known
+        exactly, so the result is corrected by a calibration factor $c$: the viewer sits exactly 50 cm from the
+        screen, presses a key, and $c$ is set so that the median of 30 frames' raw estimates comes out at 50 cm.
+      </p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">From the webcam to the screen</h3>
+      <p>
+        With the depth known, the landmark's pixel position $(u, v)$ back-projects into a 3D point in the
+        webcam's own coordinate frame:
+      </p>
+      $$
+      x_c = \frac{u - N_x/2}{f}\, z, \qquad y_c = \frac{v - N_y/2}{f}\, z, \qquad z_c = z
+      $$
+      <p>
+        The game, though, needs the eye's position relative to the <em>screen</em>, not the webcam. The webcam
+        looks back at the viewer, so its right is the viewer's left, and image rows grow downwards; it also sits
+        in the bezel above the panel, not at its centre. Flipping both axes and adding the webcam's offset
+        $o = (o_x, o_y, o_z)$ from the centre of the screen gives the eye position
+      </p>
+      $$
+      e = (e_x, e_y, e_z) = (-x_c + o_x,\; -y_c + o_y,\; z_c + o_z)
+      $$
+      <p>
+        in centimetres, with $+x$ to the viewer's right, $+y$ up, and $+z$ pointing out of the screen towards
+        them. On a 14-inch laptop the panel is about $30.9 \times 17.4$ cm and the webcam sits about 9.7 cm
+        above its centre. This assumes the webcam looks straight out of the screen, which holds well enough for
+        one built into the bezel.
+      </p>
+      <div class="figure-single">
+        <img src="./static/images/project/method/screen-frame.svg" alt="Side view of a laptop. The webcam sits 9.7 cm above the screen centre, 1 cm above the 8.7 cm half-height of the panel. The viewer's eye is about 50 cm away, roughly at webcam height. The eye position e is measured from the screen centre.">
+        <figcaption>All positions are measured from the centre of the screen. On a laptop, the eyes usually sit near webcam height, above the panel's top edge.</figcaption>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">Smoothing: the One-Euro filter</h3>
+      <p>
+        Raw landmark positions jitter by a pixel or two from frame to frame, which, amplified by the projection,
+        would make the whole world tremble. A plain low-pass filter fixes the jitter but adds lag, which is just as
+        distracting when the head moves quickly. The One-Euro filter<sup class="citation"><a href="#ref-4">[4]</a></sup>
+        avoids choosing between the two by adapting its cutoff frequency to the signal's speed: an exponential
+        moving average
+      </p>
+      $$
+      \hat{x}_i = \alpha_i\, x_i + (1 - \alpha_i)\, \hat{x}_{i-1}, \qquad
+      \alpha_i = \frac{1}{1 + \tau_i / T_i}, \qquad
+      \tau_i = \frac{1}{2\pi f_{c,i}}, \qquad
+      f_{c,i} = f_{\min} + \beta\, \lvert \hat{\dot{x}}_i \rvert
+      $$
+      <p>
+        where $T_i$ is the time since the previous frame and $\hat{\dot{x}}_i$ a smoothed estimate of the
+        signal's speed. When the head is still, the cutoff drops to $f_{\min}$ (1 Hz for $x$ and $y$) and the
+        jitter disappears; when it moves, the cutoff rises with speed and the lag goes away. Depth is the noisiest
+        of the three coordinates, since it comes from a small pixel distance, so it gets a lower cutoff of
+        0.6 Hz. The filtered position is sent to the game once per camera frame, about 30 times a second, in the
+        same packet format as the open-source head tracker OpenTrack, so either one can drive the mod.
+      </p>
+    </div>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container is-max-desktop content">
+    <h2 class="title is-3">Part 2: Rendering Through a Window</h2>
+
+    <div class="subsection">
+      <h3 class="title is-4">The off-axis frustum</h3>
+      <p>
+        A normal game camera has a symmetric view frustum: the camera looks straight through the centre of the
+        image, and the four sides of the frustum open up at equal angles around that line. A window seen from
+        anywhere other than its centre is not like that. The eye still looks straight ahead, perpendicular to the
+        glass, but the edges of what it can see through the window are set by the window's frame, so the frustum
+        becomes lopsided.
+      </p>
+      <div class="figure-single">
+        <img src="./static/images/project/method/off-axis-frustum.svg" alt="Two top-down diagrams. Left: an eye centred in front of a screen, with a symmetric frustum through the screen's edges. Right: the eye moved to the right, with a lopsided frustum that still passes through the same screen edges while the forward axis stays perpendicular to the screen.">
+        <figcaption>Moving the eye does not turn the camera. It skews the frustum so its edges keep passing through the screen's edges.</figcaption>
+      </div>
+      <p>
+        A frustum is fully described by the tangents of the angles its left, right, bottom, and top planes make
+        with the forward axis. For an eye at $e$ in front of a screen with half-width $w$ and half-height $h$,
+        the frustum through the screen's edges is, by similar triangles,
+      </p>
+      $$
+      l = \frac{-w - e_x}{e_z}, \qquad r = \frac{w - e_x}{e_z}, \qquad
+      b = \frac{-h - e_y}{e_z}, \qquad t = \frac{h - e_y}{e_z}
+      $$
+      <p>
+        With the eye centred, $l = -r$ and $b = -t$, and this is just an ordinary camera. Move it, and the frustum
+        stretches on one side and shrinks on the other. The perspective matrix for such a frustum is the
+        standard off-axis one<sup class="citation"><a href="#ref-3">[3]</a></sup>, written here directly in terms
+        of the four tangents:
+      </p>
+      $$
+      P = \begin{pmatrix}
+        \frac{2}{r - l} & 0 & \frac{r + l}{r - l} & 0 \\
+        0 & \frac{2}{t - b} & \frac{t + b}{t - b} & 0 \\
+        0 & 0 & A & B \\
+        0 & 0 & -1 & 0
+      \end{pmatrix}
+      $$
+      <p>
+        where $A$ and $B$ are the usual depth terms, which do not depend on the eye. The only change from a
+        symmetric projection is the third column: $\frac{r + l}{r - l}$ and $\frac{t + b}{t - b}$ slide the
+        image across the screen in proportion to depth, which is exactly what parallax is.
+      </p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">Try it</h3>
+      <p>
+        The demo below renders a small scene behind a 14-inch screen with exactly this projection. Drag the eye on
+        the top-down map, or drag across the rendered view to move your head sideways and up and down. The post
+        with the flower pot sits right behind the glass and stays pinned to it, the house and tree slide with
+        you, and the grey pillar, which is <em>in front of</em> the glass, moves the other way, as if it were
+        sticking out of the screen. Tick "naive camera" to see what happens if the camera simply moves with the
+        head but keeps a normal, symmetric frustum: the whole picture slides around, and nothing stays attached
+        to the window.
+      </p>
+      <div class="parallax-demo">
+        <div class="demo-panels">
+          <figure class="demo-panel demo-view">
+            <canvas id="demo-view" aria-label="Rendered view of a small scene through the screen, from the current eye position."></canvas>
+            <figcaption>What the screen shows. Drag to move your head.</figcaption>
+          </figure>
+          <figure class="demo-panel demo-top">
+            <canvas id="demo-top" aria-label="Top-down map of the scene, the screen, and the eye with its view frustum."></canvas>
+            <figcaption>Seen from above. Drag the eye.</figcaption>
+          </figure>
+        </div>
+        <div class="demo-controls">
+          <label>eye height
+            <input id="demo-ey" type="range" step="0.1" value="0">
+          </label>
+          <label><input id="demo-naive" type="checkbox"> naive camera (no off-axis)</label>
+          <button id="demo-play" class="button is-small is-rounded is-dark" type="button">Pause</button>
+          <button id="demo-reset" class="button is-small is-rounded" type="button">Reset</button>
+        </div>
+        <div class="demo-readout" id="demo-readout"></div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">From centimetres to blocks</h3>
+      <p>
+        Using these tangents as they are would be physically correct, and almost unplayable. A 14-inch screen
+        50 cm away covers only about $\pm 10°$ vertically and $\pm 17°$ horizontally of the viewer's vision,
+        while Minecraft draws a $70°$ vertical field of view by default. A true-to-life window would show a
+        tiny, heavily zoomed-in slice of the world, and the normal view would look nothing like the game. I
+        wanted the opposite: at the viewer's usual seat, the picture should be exactly the vanilla one, and only
+        <em>changes</em> in head position should produce parallax.
+      </p>
+      <p>
+        The fix is to scale all four tangents by the same factor
+      </p>
+      $$
+      k = \frac{\tan(\theta / 2)\, d_0}{h}
+      $$
+      <p>
+        where $\theta$ is the game's vertical field of view and $d_0$ the viewer's neutral distance from the
+        screen. With the eye at its neutral position $(0, 0, d_0)$, the top tangent becomes
+        $k \cdot h / d_0 = \tan(\theta/2)$, the vanilla value, and since the picture has the screen's aspect
+        ratio, the sides match too. Scaling every tangent uniformly changes the field of view without distorting
+        the image, so the neutral frame is identical to vanilla Minecraft.
+      </p>
+      <p>
+        Next, the camera has to move. In the game I place a virtual window $D$ blocks in front of the neutral
+        camera, sized to fill the vanilla view exactly, so its half-height is $D \tan(\theta/2)$. Moving the eye
+        then moves the camera by
+      </p>
+      $$
+      \Delta = \big(s_{\text{lat}}\, e_x,\;\; s_{\text{lat}}\, e_y,\;\; s_{\text{depth}}\, (e_z - d_0)\big),
+      \qquad
+      s_{\text{lat}} = \frac{D \tan(\theta/2)}{h}, \qquad s_{\text{depth}} = \frac{D}{d_0}
+      $$
+      <p>
+        blocks along the camera's own right, up, and backward axes. These two scales are not arbitrary: they are
+        the ones that map the physical screen exactly onto the virtual window. Seen from the moved camera, the
+        virtual window's top edge, at height $s_{\text{lat}}\, h$, sits $s_{\text{lat}}\, e_y$ blocks above
+        the camera's new height and $D + s_{\text{depth}}(e_z - d_0) = D\, e_z / d_0$ blocks in front of it, so
+        the tangent to it is
+      </p>
+      $$
+      \frac{s_{\text{lat}}\,(h - e_y)}{D\, e_z / d_0}
+      = \frac{\tan(\theta/2)\, d_0}{h} \cdot \frac{h - e_y}{e_z}
+      = k \cdot t
+      $$
+      <p>
+        which is exactly the scaled top tangent of the frustum. The same holds for the other three edges, so the
+        virtual window's edges always land precisely on the monitor's edges, wherever the viewer's head is.
+      </p>
+      <div class="figure-single">
+        <img src="./static/images/project/method/cm-to-blocks.svg" alt="Two top-down diagrams side by side. Left: the real monitor, about 50 cm from the eye, covering a narrow angle. Right: a virtual window in Minecraft, D blocks from the camera, covering the game's much wider field of view. When the eye moves sideways by e_x, the camera moves by s_lat times e_x, and in both diagrams the rays still pass through the same window edges.">
+        <figcaption>The physical screen and the virtual window, related by two scale factors. After a head movement (orange), both sets of rays still pass through the window's edges.</figcaption>
+      </div>
+      <p>
+        With the defaults, a $70°$ field of view, a 14-inch screen, $d_0 = 50$ cm and $D = 1$ block, this gives
+        $k \approx 4$, $s_{\text{lat}} \approx 0.08$ blocks per centimetre, and $s_{\text{depth}} = 0.02$
+        blocks per centimetre: leaning 10 cm to the side moves the camera 0.8 blocks. The ratio
+        $s_{\text{lat}} / s_{\text{depth}}$ is exactly $k$, so the virtual space is stretched about four times
+        sideways relative to depth. That is the price of matching the vanilla field of view; an optional
+        <code>physicalFov</code> mode sets $k = 1$ instead, true to life but very zoomed in. A
+        <code>strength</code> setting $g$ also scales the eye's displacement from neutral before all of this,
+        to exaggerate the effect.
+      </p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">What moves and what stays</h3>
+      <p>
+        It is worth checking that this really produces depth-dependent parallax. Take a point $X$ blocks to the
+        side and $Z$ blocks in front of the neutral camera, and move the eye sideways by $e_x$. The ray from the
+        moved camera to the point crosses the window plane at $s_{\text{lat}}\, e_x + (X - s_{\text{lat}}\, e_x)\,
+        D / Z$, and dividing by $s_{\text{lat}}$ converts that back to centimetres on the monitor:
+      </p>
+      $$
+      x_{\text{screen}} = \frac{D}{Z} \cdot \frac{X}{s_{\text{lat}}} + \left(1 - \frac{D}{Z}\right) e_x
+      $$
+      <p>
+        So a point's on-screen position follows the head by a factor $1 - D/Z$. Points on the window plane
+        ($Z = D$) do not move at all, as if painted on the glass. Points far behind it ($Z \to \infty$) move
+        fully with the head, like the moon seeming to follow a moving car. Points closer than the window
+        ($Z < D$) move against the head, which makes them appear to stick out of the screen. The window distance
+        $D$ is therefore a creative choice: at the default of one block, nearly the whole world sits behind the
+        glass, and the block right in front of the player, like the flower pot in the video, stays still.
+      </p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">Plugging into the renderer</h3>
+      <p>
+        Minecraft builds its projection matrix in one place, so the mod intercepts that call and builds the
+        off-axis matrix from the four scaled tangents instead. Modern Minecraft uses a reversed depth buffer,
+        passing the near and far planes in swapped order; scaling the tangents by whichever value is passed as
+        "near" keeps the result exactly consistent with the game's own matrix, and with the eye centred, the
+        off-axis matrix reduces to the vanilla one. The camera offset is applied when the game positions the
+        camera each frame, before it works out what is visible, so everything downstream sees the moved camera.
+      </p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">Culling with a lopsided frustum</h3>
+      <p>
+        Games do not draw everything: they first discard whatever falls outside a separate culling frustum.
+        Using the off-axis frustum for culling as well is necessary, or chunks pop in and out at the edges of
+        the screen, but it exposed a subtle problem. When the eye goes past an edge of the screen, for example
+        when leaning far to one side with the strength turned up, both tangents along that axis have the same
+        sign and the frustum no longer contains its own forward axis. Before culling, Minecraft steps the frustum backwards
+        until the camera's surroundings fit inside it, a loop that can never finish if the frustum points
+        entirely to one side, and the game froze.
+      </p>
+      <div class="figure-single">
+        <img src="./static/images/project/method/cull-frustum.svg" alt="Side view: the eye is above the screen's top edge, so the view frustum through the screen's edges lies entirely below the eye's forward axis. A wider, dashed culling frustum is extended upwards to include the forward axis.">
+        <figcaption>When the eye is beyond a screen edge, the view frustum lies entirely to one side of its forward axis. The culling frustum is widened to contain it.</figcaption>
+      </div>
+      <p>
+        The fix only touches culling: each culling tangent is pushed at least 0.15 (about $8.5°$) past the
+        forward axis on both sides, and widened to the union with the game's unzoomed field of view so that zoom
+        animations do not pop. The drawn picture stays exact, and the culling frustum is merely a little more
+        generous than it needs to be. As a safety net, the backward-stepping loop is also capped at 256 steps,
+        far more than the 30 or so it takes even at the spyglass's narrow zoom.
+      </p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="title is-4">Walls, recentering, and fading</h3>
+      <p>
+        Leaning towards a wall in the game would push the camera inside it. Before moving the camera, the mod
+        casts eight rays along the offset, one from each corner of a small box around the camera, and shortens
+        the offset to the nearest hit. Rather than leaving the frustum as it was, it then works out the
+        <em>effective</em> eye position from the shortened offset,
+        $e^{\text{eff}} = (\Delta_x / s_{\text{lat}},\; \Delta_y / s_{\text{lat}},\; d_0 + \Delta_z / s_{\text{depth}})$,
+        and builds the frustum from that. The camera stops at the wall, but the window stays glued to the monitor
+        and the picture simply stops shifting instead of tearing.
+      </p>
+      <p>
+        The neutral position is wherever the viewer actually sits. About a second after tracking starts, and
+        whenever the viewer presses a key, the current head position becomes the new origin and the current
+        distance becomes $d_0$. Since the neutral view is the vanilla view, turning the effect on and off is also
+        seamless: a weight $\lambda$ eases between 0 and 1 with a 0.15 s time constant, and the eye is blended
+        towards neutral by it, $e_z \to d_0 + \lambda\,g\,(e_z - d_0)$ and likewise for $x$ and $y$. When tracking is lost,
+        the view eases back to vanilla instead of snapping.
+      </p>
+    </div>
+  </div>
+</section>
+
+
+<section class="section alt-bg">
+  <div class="container is-max-desktop content">
+    <h2 class="title is-3">Results</h2>
+
+    <div class="result-step">
+      <figure class="result-figure">
+        <div class="figure-row" style="margin: 0;">
+          <img src="./static/images/project/results/demo_frame_a.jpg" alt="The laptop filmed from one side: the rocky ridge fills the horizon behind the flower pot." style="border-radius: 10px; border: 1px solid #eee; flex: 1 1 0; min-width: 0;">
+          <img src="./static/images/project/results/demo_frame_b.jpg" alt="The laptop filmed from a different position: the ridge has slid aside, revealing sky and a stone wall on the left, while the flower pot is still in the same place on the screen." style="border-radius: 10px; border: 1px solid #eee; flex: 1 1 0; min-width: 0;">
+        </div>
+        <figcaption>Two frames from the video above, filmed from different positions.</figcaption>
+      </figure>
+      <div class="result-text">
+        <p>
+          Filmed from two different positions, the flower pot, which sits about one block in front of the
+          player and so right on the virtual window, stays in the same place on the screen. The ridge behind it
+          slides across the horizon, uncovering sky, and a stone wall that was out of view comes into the frame on
+          the left. A camera is a single eye, which is exactly what the projection assumes, so on video the
+          screen reads convincingly as a window.
+        </p>
+      </div>
+    </div>
+
+    <div class="result-step reverse">
+      <figure class="result-figure">
+        <div class="figure-row" style="margin: 0;">
+          <img src="./static/images/project/results/testscene_centred.jpg" alt="In-game screenshot with the head centred: a stone pillar on the left and a wooden house on the right." style="border-radius: 10px; border: 1px solid #eee; flex: 1 1 0; min-width: 0;">
+          <img src="./static/images/project/results/testscene_right.jpg" alt="In-game screenshot with the head moved right: the pillar has shifted to the right, the house is gone, and a tree has slid into view on the left." style="border-radius: 10px; border: 1px solid #eee; flex: 1 1 0; min-width: 0;">
+        </div>
+        <figcaption>A test scene rendered for a centred head (left) and a head moved to the right (right).</figcaption>
+      </figure>
+      <div class="result-text">
+        <p>
+          In a simple test scene the picture behaves as the geometry predicts. With the head moved to the right,
+          everything behind the window shifts right on the screen along with it: the pillar slides across, the
+          house leaves the frame on the right, and a tree that was hidden behind the window's left edge comes
+          into view, just as it would through a real window.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container is-max-desktop content">
+    <h2 class="title is-3">Discussion</h2>
+    <p>
+      An ordinary laptop webcam turns out to be enough for convincing head-coupled perspective. The eye
+      separation gives usable depth after a single calibration, the One-Euro filter keeps the image steady when
+      the head is still, and the scale factors $k$, $s_{\text{lat}}$, and $s_{\text{depth}}$ let the effect sit
+      on top of the normal game instead of replacing it: at the viewer's usual position, nothing changes.
+    </p>
+    <p>
+      The illusion is strongest on video, and that is a fundamental limit rather than a bug. The projection is
+      correct for exactly one eye position, while a real viewer has two eyes a few centimetres apart, and their
+      stereo vision keeps reporting, correctly, that the screen is flat. On camera, or with one eye closed, that
+      conflict disappears. For the same reason, the effect only works for one viewer at a time; anyone watching
+      from beside them sees a skewed image that does not respond to their own movements. Removing the stereo
+      conflict would need a stereoscopic display, rendering a separate off-axis frustum for each eye.
+    </p>
+    <p>
+      The other limit is latency. A 30 fps webcam, face landmark detection, and two layers of smoothing add up
+      to a noticeable delay on fast head movements, during which the world seems to swim slightly before
+      settling. The One-Euro filter's parameters trade jitter against lag, and the current ones favour a steady
+      picture. A higher frame rate camera, or predicting the head's position a few milliseconds ahead from its
+      current velocity, would shorten the delay.
+    </p>
+    <p>
+      The mod also has a second, separate mode in which turning the head, rather than moving it, turns the view
+      with an amplified gain, like the head trackers used in flight simulators, so the viewer can look around
+      while their eyes stay on the screen. It reuses the same tracker but none of the window geometry, so I
+      have left it out here.
+    </p>
+    <p>
+      Finally, this project was my first experiment with agentic coding: rather than writing every line myself,
+      I built it by directing an AI coding agent. It made it possible to go from an idea to a working tracker
+      and mod quickly, and to spend most of my own effort on the part this page is about, the geometry, and on
+      checking that the result actually looks right.
+    </p>
+  </div>
+</section>
+
+
+<section class="section alt-bg">
+  <div class="container is-max-desktop content">
+    <h2 class="title is-3">References</h2>
+    <ol class="references-list">
+      <li id="ref-1">
+        C. Ware, K. Arthur, K. S. Booth. "Fish Tank Virtual Reality."
+        <em>Proceedings of INTERCHI '93</em>, pp. 37-42, 1993.
+        <a href="https://doi.org/10.1145/169059.169066" target="_blank" rel="noopener noreferrer">doi.org/10.1145/169059.169066</a>
+      </li>
+      <li id="ref-2">
+        J. C. Lee. "Head Tracking for Desktop VR Displays using the Wii Remote," 2007.
+        <a href="http://johnnylee.net/projects/wii/" target="_blank" rel="noopener noreferrer">johnnylee.net/projects/wii</a>
+      </li>
+      <li id="ref-3">
+        R. Kooima. "Generalized Perspective Projection," 2009.
+        <a href="https://csc.lsu.edu/~kooima/articles/genperspective/" target="_blank" rel="noopener noreferrer">csc.lsu.edu/~kooima/articles/genperspective</a>
+      </li>
+      <li id="ref-4">
+        G. Casiez, N. Roussel, D. Vogel. "1 &euro; Filter: A Simple Speed-based Low-pass Filter for Noisy Input in
+        Interactive Systems." <em>Proceedings of CHI '12</em>, pp. 2527-2530, 2012.
+        <a href="https://doi.org/10.1145/2207676.2208639" target="_blank" rel="noopener noreferrer">doi.org/10.1145/2207676.2208639</a>
+      </li>
+      <li id="ref-5">
+        Google. "MediaPipe Face Landmarker."
+        <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker" target="_blank" rel="noopener noreferrer">ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker</a>
+      </li>
+      <li id="ref-6">
+        Y. Kartynnik, A. Ablavatski, I. Grishchenko, M. Grundmann. "Real-time Facial Surface Geometry from
+        Monocular Video on Mobile GPUs." <em>CVPR Workshop on Computer Vision for Augmented and Virtual
+        Reality</em>, 2019.
+        <a href="https://arxiv.org/abs/1907.06724" target="_blank" rel="noopener noreferrer">arxiv.org/abs/1907.06724</a>
+      </li>
+    </ol>
+  </div>
+</section>
+
+
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <a class="icon-link external-link" href="https://github.com/rogervendrell/minecraft-parallax" target="_blank" rel="noopener noreferrer">
+        <i class="fab fa-github"></i>
+      </a>
+    </div>
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content has-text-centered">
+          <p>
+            This site is adapted from the
+            <a href="https://nerfies.github.io">Nerfies project page</a>, licensed under a
+            <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
+            Commons Attribution-ShareAlike 4.0 International License</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

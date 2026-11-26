@@ -251,14 +251,12 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
             /
             <a href="https://github.com/rogervendrell" target="_blank" rel="noopener noreferrer">GitHub</a>
             /
-            <a href="mailto:rogervendrell7@gmail.com">Email</a>
+            <a href="mailto:rogervendrellcolet@gmail.com">Email</a>
           </div>
         </div>
         <div class="column is-one-third has-text-centered">
-          <!-- TODO: replace with a real photo, e.g. static/img/profile.jpg -->
-          <div class="about-photo-placeholder">
-            <span>RVC</span>
-          </div>
+          <img class="about-photo" src="static/img/profile.JPEG" alt="Roger Vendrell Colet">
+
         </div>
       </div>
     </div>

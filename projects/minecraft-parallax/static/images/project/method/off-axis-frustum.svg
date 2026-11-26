@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430" width="800" height="430" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Symmetric and off-axis view frustums, seen from above</title>
+  <style>
+    .ink { fill: #1f2328; }
+    .muted { fill: #59636e; }
+    .dim { stroke: #59636e; fill: none; stroke-width: 1.2; }
+    .world { fill: #eef6ec; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#59636e"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="800" height="430" fill="#ffffff"/>
+  <rect class="world" x="10" y="30" width="380" height="80"/>
+  <rect class="world" x="410" y="30" width="380" height="80"/>
+
+  <!-- ===== Panel A: centred ===== -->
+  <polygon points="200,310 38,40 362,40" fill="#1f6feb" fill-opacity="0.12"/>
+  <line x1="200" y1="310" x2="38" y2="40" stroke="#1f6feb" stroke-width="2"/>
+  <line x1="200" y1="310" x2="362" y2="40" stroke="#1f6feb" stroke-width="2"/>
+  <line x1="200" y1="310" x2="200" y2="36" stroke="#59636e" stroke-width="1.2" stroke-dasharray="5 5"/>
+  <line x1="80" y1="110" x2="320" y2="110" stroke="#1f2328" stroke-width="6" stroke-linecap="round"/>
+  <text class="ink" x="80" y="132" font-size="14" text-anchor="middle">−w</text>
+  <text class="ink" x="320" y="132" font-size="14" text-anchor="middle">+w</text>
+  <circle cx="200" cy="310" r="11" fill="#ffffff" stroke="#1f6feb" stroke-width="3"/>
+  <line class="dim" x1="40" y1="112" x2="40" y2="308" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="ink" x="48" y="215" font-size="15" font-style="italic">e<tspan dy="4" font-size="11">z</tspan><tspan dy="-4">&#8203;</tspan></text>
+  <text class="ink" x="200" y="352" font-size="16" font-weight="700" text-anchor="middle" fill="#1f6feb">head centred</text>
+  <text class="muted" x="200" y="372" font-size="13" text-anchor="middle">symmetric frustum: <tspan font-style="italic">l</tspan> = −<tspan font-style="italic">r</tspan></text>
+  <text class="muted" x="200" y="390" font-size="13" text-anchor="middle">(a normal game camera)</text>
+
+  <!-- ===== Panel B: moved right ===== -->
+  <polygon points="680,310 410,40 734,40" fill="#d1580a" fill-opacity="0.12"/>
+  <line x1="680" y1="310" x2="410" y2="40" stroke="#d1580a" stroke-width="2"/>
+  <line x1="680" y1="310" x2="734" y2="40" stroke="#d1580a" stroke-width="2"/>
+  <line x1="680" y1="310" x2="680" y2="36" stroke="#59636e" stroke-width="1.2" stroke-dasharray="5 5"/>
+  <text class="muted" x="672" y="200" font-size="12" text-anchor="end">forward axis</text>
+  <line x1="480" y1="110" x2="720" y2="110" stroke="#1f2328" stroke-width="6" stroke-linecap="round"/>
+  <text class="ink" x="480" y="132" font-size="14" text-anchor="middle">−w</text>
+  <text class="ink" x="738" y="132" font-size="14" text-anchor="middle">+w</text>
+  <line x1="600" y1="104" x2="600" y2="116" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="680" cy="310" r="11" fill="#ffffff" stroke="#d1580a" stroke-width="3"/>
+  <circle cx="600" cy="310" r="11" fill="none" stroke="#1f6feb" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <line x1="600" y1="292" x2="600" y2="300" stroke="#59636e" stroke-width="1"/>
+  <line class="dim" x1="602" y1="285" x2="667" y2="285" marker-end="url(#arr)"/>
+  <text class="ink" x="634" y="278" font-size="15" font-style="italic" text-anchor="middle">e<tspan dy="4" font-size="11">x</tspan><tspan dy="-4">&#8203;</tspan></text>
+  <text class="ink" x="680" y="352" font-size="16" font-weight="700" text-anchor="middle" fill="#d1580a">head moved right</text>
+  <text class="muted" x="600" y="372" font-size="13" text-anchor="middle">off-axis frustum, still through the screen's edges:</text>
+  <text class="ink" x="600" y="396" font-size="15" text-anchor="middle"><tspan font-style="italic">l</tspan> = (−w − e<tspan dy="4" font-size="11">x</tspan><tspan dy="-4">&#8203;</tspan>) / e<tspan dy="4" font-size="11">z</tspan><tspan dy="-4">&#8203;</tspan>,    <tspan font-style="italic">r</tspan> = (w − e<tspan dy="4" font-size="11">x</tspan><tspan dy="-4">&#8203;</tspan>) / e<tspan dy="4" font-size="11">z</tspan><tspan dy="-4">&#8203;</tspan></text>
+
+  <text class="ink" x="200" y="20" font-size="14" font-weight="700" text-anchor="middle">screen = window</text>
+  <text class="ink" x="600" y="20" font-size="14" font-weight="700" text-anchor="middle">screen = window</text>
+</svg>

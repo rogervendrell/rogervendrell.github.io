@@ -1,0 +1,17 @@
+title: "Minecraft Parallax: Turning a Laptop Screen into a Window"
+year: 2026
+short_description: >
+  Webcam head tracking and an off-axis projection that render Minecraft from wherever the viewer's
+  eyes are, so the screen behaves like a window into the world.
+thumbnail: thumbnail.gif
+thumbnail_alt: >
+  A phone camera moves around a laptop running Minecraft. The flower pot near the screen stays put
+  while the hills behind it slide past, as if the screen were a window.
+tags: [Head-Coupled Perspective, Off-Axis Projection, Motion Parallax, Head Tracking, MediaPipe, Computer Vision]
+collaborators:
+  - name: Roger Vendrell Colet
+    url: https://www.linkedin.com/in/roger-vendrell-colet/
+links:
+  - label: Code
+    url: https://github.com/rogervendrell/minecraft-parallax
+    icon: fab fa-github
