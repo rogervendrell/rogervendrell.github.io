@@ -238,15 +238,13 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       <div class="columns is-vcentered">
         <div class="column is-two-thirds">
           <h1 class="title is-1 publication-title">Roger Vendrell Colet</h1>
-          <!-- TODO: replace this placeholder bio with your own. -->
+
           <div class="content about-bio">
             <p>
-              Add a short bio here: who you are, what you work on, and what ties these
-              projects together. A couple of sentences is plenty.
+              AI and Computer Vision engineer from Barcelona
             </p>
           </div>
           <div class="about-links">
-            <!-- TODO: add/remove contact links as needed. -->
             <a href="https://www.linkedin.com/in/roger-vendrell-colet/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
             /
             <a href="https://github.com/rogervendrell" target="_blank" rel="noopener noreferrer">GitHub</a>
